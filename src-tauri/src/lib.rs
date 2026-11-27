@@ -2,11 +2,87 @@
 use input_engine;
 use input_engine::profile::Profile;
 use std::fs;
+use tauri::menu::{Menu, MenuItem};
+use tauri::tray::{MouseButton, MouseButtonState, TrayIconBuilder, TrayIconEvent};
 use tauri::{Emitter, Manager};
 
+// ---------------------------------------------------------------------------
+// System tray
+//
+// The app lives in the notification area: closing the window (X, Alt+F4)
+// only hides it, so the engine and the capture hotkey keep working in the
+// background. Left-click on the tray icon brings the window back; the menu
+// offers Show / Toggle capture / Quit. Quitting goes through the frontend
+// ("quit-requested") so it can offer to save unsaved changes first.
+// ---------------------------------------------------------------------------
+
+/// Tray menu items, kept so the frontend can relabel them on locale change.
+struct TrayItems {
+    show: MenuItem<tauri::Wry>,
+    toggle: MenuItem<tauri::Wry>,
+    quit: MenuItem<tauri::Wry>,
+}
+
+fn show_main_window(app: &tauri::AppHandle) {
+    if let Some(window) = app.get_webview_window("main") {
+        let _ = window.unminimize();
+        let _ = window.show();
+        let _ = window.set_focus();
+    }
+}
+
+fn setup_tray(app: &tauri::App) -> tauri::Result<()> {
+    let show = MenuItem::with_id(app, "show", "Afficher Epic KM", true, None::<&str>)?;
+    let toggle = MenuItem::with_id(app, "toggle_capture", "Activer / couper la capture", true, None::<&str>)?;
+    let quit = MenuItem::with_id(app, "quit", "Quitter", true, None::<&str>)?;
+    let menu = Menu::with_items(app, &[&show, &toggle, &quit])?;
+
+    let mut builder = TrayIconBuilder::with_id("main")
+        .tooltip("Epic KM")
+        .menu(&menu)
+        .show_menu_on_left_click(false)
+        .on_menu_event(|app, event| match event.id.as_ref() {
+            "show" => show_main_window(app),
+            "toggle_capture" => input_engine::engine::toggle_capture_mode(),
+            "quit" => {
+                show_main_window(app);
+                let _ = app.emit("quit-requested", ());
+            }
+            _ => {}
+        })
+        .on_tray_icon_event(|tray, event| {
+            if let TrayIconEvent::Click {
+                button: MouseButton::Left,
+                button_state: MouseButtonState::Up,
+                ..
+            } = event
+            {
+                show_main_window(tray.app_handle());
+            }
+        });
+    if let Some(icon) = app.default_window_icon() {
+        builder = builder.icon(icon.clone());
+    }
+    builder.build(app)?;
+    app.manage(TrayItems { show, toggle, quit });
+    Ok(())
+}
+
+/// Relabel the tray menu (called by the frontend when the language changes).
 #[tauri::command]
-fn greet(name: &str) -> String {
-    format!("Hello, {}! You've been greeted from Rust!", name)
+fn set_tray_labels(app: tauri::AppHandle, show: String, toggle: String, quit: String) {
+    if let Some(items) = app.try_state::<TrayItems>() {
+        let _ = items.show.set_text(show);
+        let _ = items.toggle.set_text(toggle);
+        let _ = items.quit.set_text(quit);
+    }
+}
+
+/// Really exit the app (the window close button only hides to the tray).
+#[tauri::command]
+fn quit_app(app: tauri::AppHandle) {
+    input_engine::engine::shutdown_watcher();
+    app.exit(0);
 }
 
 // ---------------------------------------------------------------------------
@@ -403,15 +479,16 @@ pub fn run() {
                     )));
                 }
             }
+            setup_tray(app)?;
             Ok(())
         })
         .on_window_event(|window, event| {
             match event {
                 tauri::WindowEvent::CloseRequested { api, .. } => {
-                    // Emit a close-requested event to the frontend so it can show a confirmation dialog
-                    // The frontend will call appWindow.close() again if the user confirms
-                    let _ = window.emit("close-requested", ());
+                    // Close = hide to the system tray; the engine keeps
+                    // running. Quitting is done from the tray menu.
                     api.prevent_close();
+                    let _ = window.hide();
                 }
                 tauri::WindowEvent::Resized(size) => {
                     // Never persist degenerate sizes or resizes from minimize/maximize
@@ -438,7 +515,8 @@ pub fn run() {
             }
         })
         .invoke_handler(tauri::generate_handler![
-            greet,
+            set_tray_labels,
+            quit_app,
             check_vigembus,
             init_watcher,
             shutdown_watcher,

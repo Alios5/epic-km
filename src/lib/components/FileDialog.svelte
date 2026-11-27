@@ -168,9 +168,9 @@
             >
               {#if entry.is_dir}
                 {#if currentDir === ""}
-                  <DriveIcon class="size-3.5 shrink-0 text-primary/80" />
+                  <DriveIcon class="size-3.5 shrink-0 text-muted-foreground" />
                 {:else}
-                  <FolderIcon class="size-3.5 shrink-0 text-primary/80" />
+                  <FolderIcon class="size-3.5 shrink-0 text-muted-foreground" />
                 {/if}
               {:else}
                 <FileIcon class="size-3.5 shrink-0" />

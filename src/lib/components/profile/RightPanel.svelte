@@ -10,10 +10,10 @@
 
 <aside class="flex flex-col h-full overflow-y-auto">
   <!-- Section: Right bumpers/triggers + Start -->
-  <div class="px-3 py-3 border-b border-border/15">
+  <div class="px-3 py-3 border-b border-border/30">
     <div class="flex items-center gap-2 mb-2.5">
-      <div class="flex items-center justify-center size-5 rounded-md bg-accent">
-        <RightTriggerIcon class="size-3 text-accent-foreground" />
+      <div class="flex items-center justify-center size-5 rounded-md bg-primary/12 ring-1 ring-primary/20">
+        <RightTriggerIcon class="size-3 text-brand" />
       </div>
       <h2 class="text-xs font-semibold text-muted-foreground uppercase tracking-wide">{$t("panel.rightTriggers")}</h2>
     </div>
@@ -25,10 +25,10 @@
   </div>
 
   <!-- Section: Face buttons A/B/X/Y -->
-  <div class="px-3 py-3 border-b border-border/15">
+  <div class="px-3 py-3 border-b border-border/30">
     <div class="flex items-center gap-2 mb-2.5">
-      <div class="flex items-center justify-center size-5 rounded-md bg-accent">
-        <FaceButtonsIcon class="size-3 text-accent-foreground" />
+      <div class="flex items-center justify-center size-5 rounded-md bg-primary/12 ring-1 ring-primary/20">
+        <FaceButtonsIcon class="size-3 text-brand" />
       </div>
       <h2 class="text-xs font-semibold text-muted-foreground uppercase tracking-wide">{$t("panel.faceButtons")}</h2>
     </div>
@@ -43,8 +43,8 @@
   <!-- Section: Right stick -->
   <div class="px-3 py-3">
     <div class="flex items-center gap-2 mb-2.5">
-      <div class="flex items-center justify-center size-5 rounded-md bg-accent">
-        <GamepadIcon class="size-3 text-accent-foreground" />
+      <div class="flex items-center justify-center size-5 rounded-md bg-primary/12 ring-1 ring-primary/20">
+        <GamepadIcon class="size-3 text-brand" />
       </div>
       <h2 class="text-xs font-semibold text-muted-foreground uppercase tracking-wide">{$t("panel.rightStickMouse")}</h2>
     </div>

@@ -1,4 +1,4 @@
-@import url("https://fonts.googleapis.com/css2?family=Albert+Sans:ital,wght@0,400;0,500;0,600;0,700;1,400&family=DM+Serif+Display:ital@0;1&display=swap");
+@import url("https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap");
 @import "tailwindcss";
 @import "tw-animate-css";
 @plugin "daisyui";
@@ -8,17 +8,17 @@
   default: false;
   prefersdark: false;
   color-scheme: "dark";
-  --color-base-100: oklch(22% 0.019 237.69);
-  --color-base-200: oklch(20% 0.019 237.69);
-  --color-base-300: oklch(18% 0.019 237.69);
-  --color-base-content: oklch(77.383% 0.043 245.096);
-  --color-primary: oklch(70% 0.191 22.216);
-  --color-primary-content: oklch(14.94% 0.031 39.947);
+  --color-base-100: #1A1A1D;
+  --color-base-200: #151517;
+  --color-base-300: #111113;
+  --color-base-content: #F4F4F5;
+  --color-primary: #E01B24;
+  --color-primary-content: #FFFFFF;
   --color-secondary: oklch(64% 0.222 41.116);
   --color-secondary-content: oklch(14.507% 0.035 2.72);
-  --color-accent: oklch(71.294% 0.166 299.844);
+  --color-accent: #A1A1AA;
   --color-accent-content: oklch(14.258% 0.033 299.844);
-  --color-neutral: oklch(26% 0.019 237.69);
+  --color-neutral: #26262A;
   --color-neutral-content: oklch(70% 0.019 237.69);
   --color-info: oklch(85.559% 0.085 206.015);
   --color-info-content: oklch(17.111% 0.017 206.015);
@@ -114,63 +114,77 @@ input, textarea, select {
 
 /* Theme — Dark (active: <html class="dark">) */
 .dark {
-  --background: oklch(0.1645 0.0086 274.3354);
-  --foreground: oklch(0.92 0 0);
-  --card: oklch(0.1919 0.0126 270.6840);
-  --card-foreground: oklch(0.92 0 0);
-  --popover: oklch(0.1645 0.0086 274.3354);
-  --popover-foreground: oklch(0.92 0 0);
-  --primary: oklch(0.6559 0.2328 34.5244);
-  --primary-foreground: oklch(0.9592 0.0288 72.4798);
-  --secondary: oklch(0.2393 0.0142 266.9746);
-  --secondary-foreground: oklch(0.92 0 0);
-  --muted: oklch(0.2393 0.0142 266.9746);
-  --muted-foreground: oklch(0.7118 0.0129 286.0665);
-  --accent: oklch(0.3715 0 0);
-  --accent-foreground: oklch(0.92 0 0);
-  --destructive: oklch(0.5945 0.1911 25.1414);
-  --destructive-foreground: oklch(1.0000 0 0);
-  --border-clr: oklch(0.2393 0.0142 266.9746);
-  --input: oklch(0.2393 0.0142 266.9746);
-  --ring: oklch(0.6559 0.2328 34.5244);
-  --glass: oklch(0.245 0.02 265);
-  --glassline: oklch(0.2393 0.0142 266.9746 / 0.55);
-  --glassline-hi: oklch(1 0 0 / 0.13);
-  --panel-shadow: 0 1px 0 oklch(1 0 0 / 0.035) inset, 0 18px 46px oklch(0.04 0.01 255 / 0.24);
-  --float-shadow: 0 24px 70px oklch(0.03 0.015 255 / 0.55), 0 1px 0 oklch(1 0 0 / 0.04) inset;
-  --chart-1: oklch(0.8093 0.0985 252.2024);
-  --chart-2: oklch(0.6207 0.1894 259.9358);
-  --chart-3: oklch(0.5495 0.2202 263.0917);
-  --chart-4: oklch(0.4893 0.2202 264.0405);
-  --chart-5: oklch(0.4210 0.1792 266.0094);
-  --sidebar: oklch(0.1450 0.0067 270.4697);
-  --sidebar-foreground: oklch(0.7118 0.0129 286.0665);
-  --sidebar-primary: oklch(0.6559 0.2328 34.5244);
-  --sidebar-primary-foreground: oklch(0.9592 0.0288 72.4798);
-  --sidebar-accent: oklch(0.3715 0 0);
-  --sidebar-accent-foreground: oklch(0.9851 0 0);
-  --sidebar-border: oklch(0.2393 0.0142 266.9746);
-  --sidebar-ring: oklch(0.6559 0.2328 34.5244);
-  --font-sans: "Albert Sans", ui-sans-serif, system-ui, sans-serif;
-  --font-serif: "DM Serif Display", ui-serif, serif;
-  --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
+  /*
+   * Neutral grey surfaces (zinc scale, no tint) + the app icon's red
+   * (static/logo.svg, #FF0000) as the only accent: primary actions, focus,
+   * checked states, sliders and "capture live".
+   * Contrast on --card: foreground 15.8:1, muted-foreground 6.8:1,
+   * input edges 3.6:1, brand red text 5.3:1.
+   */
+  --background: #111113;
+  --foreground: #F4F4F5;
+  --card: #1A1A1D;
+  --card-foreground: #F4F4F5;
+  --popover: #202023;
+  --popover-foreground: #F4F4F5;
+  --primary: #E01B24;             /* icon red, deepened so white text reads 4.8:1 */
+  --primary-foreground: #FFFFFF;
+  --brand: #FF4D55;               /* red for text/icons on dark surfaces, 5.7:1 */
+  --brand-soft: #E4CACA;          /* the icon disc's pale pink, 11.9:1 */
+  --secondary: #26262A;
+  --secondary-foreground: #F4F4F5;
+  --muted: #26262A;
+  --muted-foreground: #A1A1AA;
+  --accent: #2E2E33;
+  --accent-foreground: #FAFAFA;
+  --destructive: #F87171;
+  --destructive-foreground: #1A0A0A;
+  --border-clr: #2E2E33;
+  --input: #71717A;
+  --ring: #FF4D55;
+  --success: #FF4D55;             /* "live" uses the brand red, like a REC light */
+  --glow-2: #A1A1AA;
+  --glass: #27272B;
+  --glassline: rgb(46 46 51 / 0.6);
+  --glassline-hi: rgb(255 255 255 / 0.13);
+  --panel-shadow: 0 1px 0 rgb(255 255 255 / 0.035) inset, 0 18px 46px rgb(0 0 0 / 0.35);
+  --float-shadow: 0 24px 70px rgb(0 0 0 / 0.6), 0 1px 0 rgb(255 255 255 / 0.04) inset;
+  --chart-1: #FF4D55;
+  --chart-2: #D4D4D8;
+  --chart-3: #A1A1AA;
+  --chart-4: #F59E0B;
+  --chart-5: #71717A;
+  --sidebar: #0C0C0E;
+  --sidebar-foreground: #A1A1AA;
+  --sidebar-primary: #E01B24;
+  --sidebar-primary-foreground: #FFFFFF;
+  --sidebar-accent: #2E2E33;
+  --sidebar-accent-foreground: #FAFAFA;
+  --sidebar-border: #2E2E33;
+  --sidebar-ring: #FF4D55;
+  --font-sans: "Inter", ui-sans-serif, system-ui, "Segoe UI", sans-serif;
+  --font-serif: "Inter", ui-sans-serif, system-ui, sans-serif;
+  --font-display: "Inter", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: ui-monospace, "Cascadia Code", Consolas, monospace;
   --radius: 0.5rem;
   --shadow-x: 0px;
-  --shadow-y: 6px;
-  --shadow-blur: 12px;
-  --shadow-spread: -4px;
-  --shadow-opacity: 0.4;
+  --shadow-y: 1px;
+  --shadow-blur: 2px;
+  --shadow-spread: 0px;
+  --shadow-opacity: 0.35;
   --shadow-color: #000000;
-  --shadow-2xs: 0px 6px 12px -4px hsl(0 0% 0% / 0.20);
-  --shadow-xs: 0px 6px 12px -4px hsl(0 0% 0% / 0.20);
-  --shadow-sm: 0px 6px 12px -4px hsl(0 0% 0% / 0.40), 0px 1px 2px -5px hsl(0 0% 0% / 0.40);
-  --shadow: 0px 6px 12px -4px hsl(0 0% 0% / 0.40), 0px 1px 2px -5px hsl(0 0% 0% / 0.40);
-  --shadow-md: 0px 6px 12px -4px hsl(0 0% 0% / 0.40), 0px 2px 4px -5px hsl(0 0% 0% / 0.40);
-  --shadow-lg: 0px 6px 12px -4px hsl(0 0% 0% / 0.40), 0px 4px 6px -5px hsl(0 0% 0% / 0.40);
-  --shadow-xl: 0px 6px 12px -4px hsl(0 0% 0% / 0.40), 0px 8px 10px -5px hsl(0 0% 0% / 0.40);
-  --shadow-2xl: 0px 6px 12px -4px hsl(0 0% 0% / 1.00);
-  --tracking-normal: -0.01em;
+  --shadow-2xs: 0 1px 2px rgb(0 0 0 / 0.3);
+  --shadow-xs: 0 1px 2px rgb(0 0 0 / 0.3);
+  --shadow-sm: 0 1px 2px rgb(0 0 0 / 0.35);
+  --shadow: 0 1px 3px rgb(0 0 0 / 0.4);
+  --shadow-md: 0 4px 8px rgb(0 0 0 / 0.4);
+  --shadow-lg: 0 8px 20px rgb(0 0 0 / 0.45);
+  --shadow-xl: 0 12px 28px rgb(0 0 0 / 0.5);
+  --shadow-2xl: 0 20px 48px rgb(0 0 0 / 0.6);
+  --tracking-normal: -0.006em;
 }
+
+
 
 @theme inline {
   --radius-sm: max(0px, calc(var(--radius) - 4px));
@@ -211,6 +225,11 @@ input, textarea, select {
   --color-sidebar-ring: var(--sidebar-ring);
   --color-glass: var(--glass);
   --color-glassline: var(--glassline);
+  --color-glow-2: var(--glow-2);
+  --color-success: var(--success);
+  --color-brand: var(--brand);
+  --color-brand-soft: var(--brand-soft);
+  --font-display: var(--font-display);
   --font-sans: var(--font-sans);
   --font-serif: var(--font-serif);
   --font-mono: var(--font-mono);
@@ -255,7 +274,7 @@ input, textarea, select {
   border: 1px solid transparent;
   background:
     linear-gradient(to bottom, var(--popover), var(--popover)) padding-box,
-    linear-gradient(to bottom, var(--glassline-hi), var(--glassline)) border-box;
+    linear-gradient(to bottom, color-mix(in oklch, var(--brand) 35%, transparent), var(--glassline) 60%) border-box;
   box-shadow: var(--float-shadow);
 }
 
@@ -278,10 +297,51 @@ input, textarea, select {
   body {
     @apply bg-background text-foreground;
     letter-spacing: var(--tracking-normal);
-    background-image: radial-gradient(60% 45% at 50% -10%, color-mix(in oklch, var(--primary) 16%, transparent), transparent 70%),
-      radial-gradient(40% 35% at 100% 100%, color-mix(in oklch, var(--primary) 8%, transparent), transparent 70%);
+    /* Soft neutral light from the top and bottom-right: the backdrop the
+       glass panels and frosted controls sit on (no red tint). */
+    background-image: radial-gradient(60% 45% at 50% -10%, rgb(255 255 255 / 0.06), transparent 70%),
+      radial-gradient(40% 35% at 100% 100%, rgb(255 255 255 / 0.03), transparent 70%);
     background-repeat: no-repeat;
     background-attachment: fixed;
+  }
+
+  h1, h2, h3 {
+    font-family: var(--font-display);
+  }
+
+  /* Interactive affordance on desktop (pointer). */
+  :where(button, [role="button"], label[for], summary):not(:disabled) {
+    cursor: pointer;
+  }
+
+  /* Visible keyboard focus on every custom control (shadcn components
+     draw their own ring and opt out with outline-none). */
+  :where(button, [role="button"], a, [tabindex]):focus-visible {
+    outline: 2px solid var(--ring);
+    outline-offset: 2px;
+  }
+
+  /* Slow halo behind the controller while capture is live. */
+  @keyframes live-breathe {
+    0%, 100% { opacity: 0.55; }
+    50% { opacity: 1; }
+  }
+  .live-breathe {
+    animation: live-breathe 3.2s ease-in-out infinite;
+  }
+
+  /* Respect the system "reduce motion" setting: no pulsing/pinging dots. */
+  @media (prefers-reduced-motion: reduce) {
+    .live-breathe,
+    .animate-ping,
+    .animate-pulse {
+      animation: none !important;
+    }
+    *,
+    *::before,
+    *::after {
+      transition-duration: 0.01ms !important;
+    }
   }
 
   * {
@@ -304,7 +364,12 @@ input, textarea, select {
   }
 
   *::-webkit-scrollbar-thumb:hover {
-    background-color: var(--muted-foreground);
+    background-color: color-mix(in oklch, var(--primary) 55%, var(--muted-foreground));
+  }
+
+  ::selection {
+    background-color: color-mix(in oklch, var(--primary) 40%, transparent);
+    color: var(--foreground);
   }
 
   /* Soften daisyUI's default border contrast (too bright on the dark theme).
@@ -316,11 +381,11 @@ input, textarea, select {
   .textarea {
     box-shadow: none !important;
     border-width: 1px !important;
-    border-color: color-mix(in oklch, var(--color-base-content, currentColor) 14%, transparent) !important;
+    border-color: var(--input) !important;
   }
   .checkbox {
     box-shadow: none !important;
-    border-color: color-mix(in oklch, var(--color-base-content, currentColor) 30%, transparent) !important;
+    border-color: var(--input) !important;
   }
 
   /* Frosted-glass look on interactive controls: translucent background over
@@ -347,5 +412,18 @@ input, textarea, select {
   .checkbox {
     background-color: color-mix(in oklch, var(--color-base-100) 45%, transparent) !important;
     backdrop-filter: blur(6px);
+  }
+
+  /* Reduce transparency (Windows "Transparency effects" off / forced
+     contrast): fall back to solid surfaces. */
+  @media (prefers-reduced-transparency: reduce) {
+    .btn-outline,
+    .input,
+    .select,
+    .textarea,
+    .checkbox {
+      background-color: var(--background) !important;
+      backdrop-filter: none;
+    }
   }
 }

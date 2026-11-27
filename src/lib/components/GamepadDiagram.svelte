@@ -2,6 +2,7 @@
   import KeyAssignPopover from "$lib/components/KeyAssignPopover.svelte";
   import GamepadArt from "$lib/components/GamepadArt.svelte";
   import { t } from "$lib/stores/i18n";
+  import { captureModeActive } from "$lib/stores/app";
 
   // Clickable zones overlaid on the controller art, in viewBox coordinates.
   // Each zone opens the same assignment popover as the side panels.
@@ -44,10 +45,16 @@
   const vh = XBOX_VH;
 </script>
 
-<div class="flex flex-col items-center justify-center gap-3 py-8">
+<div class="flex flex-col items-center justify-center gap-4 py-8">
   <div class="relative">
-    <div class="pointer-events-none absolute inset-0 -z-10 rounded-full bg-primary/20 blur-3xl scale-110"></div>
-    <GamepadArt class="block w-[320px] text-[#3f3f46] drop-shadow-lg" />
+    <div
+      class="pointer-events-none absolute inset-0 -z-10 rounded-full blur-3xl scale-110 transition-opacity duration-500
+      {$captureModeActive ? 'bg-primary/10 live-breathe' : 'bg-transparent'}"
+    ></div>
+    <GamepadArt
+      class="block w-[340px] drop-shadow-lg transition-[color,filter] duration-500
+      {$captureModeActive ? 'text-[#5A3A3C]' : 'text-[#4A4A50]'}"
+    />
 
     {#each zones as z}
       <div
@@ -59,7 +66,14 @@
     {/each}
   </div>
 
-  <p class="text-xs text-muted-foreground">
-    {$t("diagram.hint")}
-  </p>
+  {#if $captureModeActive}
+    <p class="inline-flex items-center gap-2 text-xs font-medium text-brand">
+      <span class="size-1.5 rounded-full bg-brand"></span>
+      {$t("diagram.live")}
+    </p>
+  {:else}
+    <p class="text-xs text-muted-foreground">
+      {$t("diagram.hint")}
+    </p>
+  {/if}
 </div>

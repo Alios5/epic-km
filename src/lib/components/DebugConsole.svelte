@@ -100,7 +100,7 @@
     <div
       bind:this={logEl}
       onscroll={handleScroll}
-      class="flex-1 overflow-y-auto px-3 py-2 font-mono text-[11px] leading-relaxed text-green-400 whitespace-pre-wrap break-all"
+      class="flex-1 overflow-y-auto px-3 py-2 font-mono text-xs leading-relaxed text-green-400 whitespace-pre-wrap break-all"
     >
       {#if lines.length === 0}
         <span class="text-muted-foreground">{$t("debug.empty")}</span>

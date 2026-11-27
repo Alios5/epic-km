@@ -78,20 +78,25 @@
           {...props}
           class="group relative flex h-full w-full items-center justify-center transition
             {zoneLabel
-              ? 'rounded-md border border-dashed border-muted-foreground/60 bg-background/60 hover:border-primary'
-              : 'rounded-[inherit] hover:bg-primary/15 hover:ring-2 hover:ring-primary/70'}"
-          title={friendlyName}
+              ? 'rounded-md border border-dashed border-muted-foreground/50 bg-background/60 hover:border-brand/70'
+              : 'rounded-[inherit] hover:bg-primary/15 hover:ring-2 hover:ring-brand/60'}"
+          title={currentKey ? `${friendlyName} — ${currentLabel}` : friendlyName}
+          aria-label={currentKey ? `${friendlyName} : ${currentLabel}` : friendlyName}
         >
           <span
             class="pointer-events-none select-none font-semibold
               {zoneLabel
-                ? 'text-[9px] text-muted-foreground'
-                : 'rounded border border-border bg-background/90 px-1 py-0.5 text-[9px] opacity-0 group-hover:opacity-100'}"
+                ? 'text-[10px] text-muted-foreground'
+                : 'absolute bottom-full left-1/2 z-10 mb-1 -translate-x-1/2 whitespace-nowrap rounded border border-border bg-popover px-1.5 py-0.5 text-[10px] opacity-0 shadow-md group-hover:opacity-100 group-focus-visible:opacity-100'}"
           >
-            {zoneLabel ?? friendlyName}
+            {#if zoneLabel}
+              {zoneLabel}
+            {:else}
+              {friendlyName}{#if currentKey}<span class="text-muted-foreground"> · {currentLabel}</span>{/if}
+            {/if}
           </span>
           {#if currentKey}
-            <span class="absolute bottom-0.5 right-0.5 size-1.5 rounded-full bg-primary"></span>
+            <span class="pointer-events-none absolute bottom-0.5 right-0.5 size-1.5 rounded-full bg-foreground/80"></span>
           {/if}
         </button>
       {:else}

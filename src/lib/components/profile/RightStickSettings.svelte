@@ -2,7 +2,7 @@
   import * as Select from "$lib/components/ui/select/index.js";
   import { Slider } from "$lib/components/ui/slider/index.js";
   import { Checkbox } from "$lib/components/ui/checkbox/index.js";
-  import { profile, markDirty, type AxisInputMode, type StickCurve } from "$lib/stores/profile";
+  import { profile, markDirty, type AxisInputMode, type DsuGravityMode, type StickCurve } from "$lib/stores/profile";
   import { invoke } from "@tauri-apps/api/core";
   import { get } from "svelte/store";
   import { t } from "$lib/stores/i18n";
@@ -107,6 +107,12 @@
     pushToEngine();
   }
 
+  function updateDsuGravityMode(mode: DsuGravityMode) {
+    profile.update((p) => ({ ...p, dsuGravityMode: mode, dsuGravity: mode === "dynamic" ? true : p.dsuGravity }));
+    markDirty();
+    pushToEngine();
+  }
+
   let xAnalog = $derived($profile.rightStickXMode === "analog");
   let yAnalog = $derived($profile.rightStickYMode === "analog");
   let xGyro = $derived($profile.rightStickXMode === "gyroscope");
@@ -133,30 +139,30 @@
         <Select.Item value="gyroscope" label={$t("rsm.gyroscope")} />
       </Select.Content>
     </Select.Root>
-    <p class="text-[11px] text-muted-foreground">
+    <p class="text-xs text-muted-foreground">
       {xAnalog ? $t("rsm.analogHint") : $t("rsm.gyroHint")}
     </p>
 
     {#if xAnalog}
       <div class="space-y-1 pt-1">
         <div class="flex items-center justify-between">
-          <span class="text-[11px] font-medium">{$t("stick.sensitivityX")}</span>
-          <span class="text-[11px] text-muted-foreground tabular-nums">{stick.sensitivityX.toFixed(2)}</span>
+          <span class="text-xs font-medium">{$t("stick.sensitivityX")}</span>
+          <span class="text-xs text-muted-foreground tabular-nums">{stick.sensitivityX.toFixed(2)}</span>
         </div>
         <Slider type="single" value={stick.sensitivityX} onValueChange={updateSensitivityX} min={0.1} max={3} step={0.05} />
       </div>
       <div class="space-y-1">
         <div class="flex items-center justify-between">
-          <span class="text-[11px] font-medium">{$t("stick.deadzone")}</span>
-          <span class="text-[11px] text-muted-foreground tabular-nums">{stick.deadzone.toFixed(2)}</span>
+          <span class="text-xs font-medium">{$t("stick.deadzone")}</span>
+          <span class="text-xs text-muted-foreground tabular-nums">{stick.deadzone.toFixed(2)}</span>
         </div>
         <Slider type="single" value={stick.deadzone} onValueChange={updateDeadzone} min={0} max={0.5} step={0.01} />
       </div>
     {:else}
       <div class="space-y-1 pt-1">
         <div class="flex items-center justify-between">
-          <span class="text-[11px] font-medium">{$t("rsm.gyroSensX")}</span>
-          <span class="text-[11px] text-muted-foreground tabular-nums">{stick.sensitivityX.toFixed(2)}</span>
+          <span class="text-xs font-medium">{$t("rsm.gyroSensX")}</span>
+          <span class="text-xs text-muted-foreground tabular-nums">{stick.sensitivityX.toFixed(2)}</span>
         </div>
         <Slider type="single" value={stick.sensitivityX} onValueChange={updateSensitivityX} min={0.1} max={10} step={0.1} />
       </div>
@@ -179,23 +185,23 @@
         <Select.Item value="gyroscope" label={$t("rsm.gyroscope")} />
       </Select.Content>
     </Select.Root>
-    <p class="text-[11px] text-muted-foreground">
+    <p class="text-xs text-muted-foreground">
       {yAnalog ? $t("rsm.analogHint") : $t("rsm.gyroHint")}
     </p>
 
     {#if yAnalog}
       <div class="space-y-1 pt-1">
         <div class="flex items-center justify-between">
-          <span class="text-[11px] font-medium">{$t("stick.sensitivityY")}</span>
-          <span class="text-[11px] text-muted-foreground tabular-nums">{stick.sensitivityY.toFixed(2)}</span>
+          <span class="text-xs font-medium">{$t("stick.sensitivityY")}</span>
+          <span class="text-xs text-muted-foreground tabular-nums">{stick.sensitivityY.toFixed(2)}</span>
         </div>
         <Slider type="single" value={stick.sensitivityY} onValueChange={updateSensitivityY} min={0.1} max={3} step={0.05} />
       </div>
     {:else}
       <div class="space-y-1 pt-1">
         <div class="flex items-center justify-between">
-          <span class="text-[11px] font-medium">{$t("rsm.gyroSensY")}</span>
-          <span class="text-[11px] text-muted-foreground tabular-nums">{stick.sensitivityY.toFixed(2)}</span>
+          <span class="text-xs font-medium">{$t("rsm.gyroSensY")}</span>
+          <span class="text-xs text-muted-foreground tabular-nums">{stick.sensitivityY.toFixed(2)}</span>
         </div>
         <Slider type="single" value={stick.sensitivityY} onValueChange={updateSensitivityY} min={0.1} max={10} step={0.1} />
       </div>
@@ -272,16 +278,18 @@
         <Slider type="single" value={stick.smoothing} onValueChange={updateSmoothing} min={0} max={0.95} step={0.05} />
       </div>
 
-      <!-- Anti-recalibration -->
-      <div class="space-y-1.5">
-        <div class="flex items-center justify-between">
-          <span class="text-xs font-medium">{$t("rsm.ayLock")}</span>
-          <span class="text-xs text-muted-foreground tabular-nums">{$profile.gyroAyLock.toFixed(2)}</span>
+      {#if $profile.dsuGravityMode !== "dynamic"}
+        <!-- Anti-recalibration -->
+        <div class="space-y-1.5">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-medium">{$t("rsm.ayLock")}</span>
+            <span class="text-xs text-muted-foreground tabular-nums">{$profile.gyroAyLock.toFixed(2)}</span>
+          </div>
+          <Slider type="single" value={$profile.gyroAyLock} onValueChange={updateAyLock} min={-2.0} max={-1.0} step={0.01} />
         </div>
-        <Slider type="single" value={$profile.gyroAyLock} onValueChange={updateAyLock} min={-2.0} max={-1.0} step={0.01} />
-      </div>
+      {/if}
 
-      <!-- Natural recalibration delay -->
+      <!-- Natural recalibration delay (classic) / auto-recenter delay (dynamic) -->
       <div class="space-y-1.5">
         <div class="flex items-center justify-between">
           <span class="text-xs font-medium">{$t("rsm.recalibDelay")}</span>
@@ -298,11 +306,31 @@
       <label for="dsu-enable" class="text-xs font-medium cursor-pointer select-none">{$t("rsm.dsuEnable")}</label>
       <Checkbox id="dsu-enable" checked={$profile.dsuEnabled} onCheckedChange={updateDsuEnabled} />
     </div>
-    <div class="flex items-center justify-between">
-      <label for="dsu-gravity" class="text-xs font-medium cursor-pointer select-none">{$t("rsm.dsuGravity")}</label>
-      <Checkbox id="dsu-gravity" checked={$profile.dsuGravity} onCheckedChange={updateDsuGravity} />
+    <div class="space-y-1.5 pt-1">
+      <span class="text-xs font-medium">{$t("rsm.dsuGravityMode")}</span>
+      <Select.Root
+        type="single"
+        value={$profile.dsuGravityMode}
+        onValueChange={(v) => v && updateDsuGravityMode(v as DsuGravityMode)}
+      >
+        <Select.Trigger class="w-full h-8 text-xs">
+          {$profile.dsuGravityMode === "dynamic" ? $t("rsm.dsuGravityDynamic") : $t("rsm.dsuGravityStatic")}
+        </Select.Trigger>
+        <Select.Content>
+          <Select.Item value="static" label={$t("rsm.dsuGravityStatic")} />
+          <Select.Item value="dynamic" label={$t("rsm.dsuGravityDynamic")} />
+        </Select.Content>
+      </Select.Root>
     </div>
-    <p class="text-[11px] text-muted-foreground">{$t("rsm.dsuHint")}</p>
-    <p class="text-[11px] text-muted-foreground">{$t("rsm.dsuGravityHint")}</p>
+    {#if $profile.dsuGravityMode === "dynamic"}
+      <p class="text-xs text-muted-foreground">{$t("rsm.dsuGravityDynamicHint")}</p>
+    {:else}
+      <div class="flex items-center justify-between">
+        <label for="dsu-gravity" class="text-xs font-medium cursor-pointer select-none">{$t("rsm.dsuGravity")}</label>
+        <Checkbox id="dsu-gravity" checked={$profile.dsuGravity} onCheckedChange={updateDsuGravity} />
+      </div>
+      <p class="text-xs text-muted-foreground">{$t("rsm.dsuGravityHint")}</p>
+    {/if}
+    <p class="text-xs text-muted-foreground">{$t("rsm.dsuHint")}</p>
   </div>
 </section>

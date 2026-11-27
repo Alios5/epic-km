@@ -14,7 +14,7 @@
   });
 </script>
 
-<main class="flex-1 min-h-0 h-full bg-background text-foreground">
+<main class="flex-1 min-h-0 h-full text-foreground">
   {#if screen === "profile"}
     <ProfileEditor onBack={() => (screen = "home")} />
   {:else if $checkState === "checking" || $checkState === "idle"}

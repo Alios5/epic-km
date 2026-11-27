@@ -62,7 +62,7 @@
     <button
       type="button"
       onclick={() => (showAxis = !showAxis)}
-      class="flex items-center gap-1 text-[11px] text-muted-foreground hover:text-foreground transition-colors"
+      class="flex items-center gap-1 text-xs text-muted-foreground hover:text-foreground transition-colors"
     >
       <ChevronDownIcon class="size-3 transition-transform {showAxis ? 'rotate-180' : ''}" />
       {$t("stick.perAxis")}
@@ -72,15 +72,15 @@
       <div class="space-y-3 rounded-md border border-border bg-muted/40 p-2.5">
         <div class="space-y-1.5">
           <div class="flex items-center justify-between">
-            <span class="text-[11px] font-medium">{$t("stick.sensitivityX")}</span>
-            <span class="text-[11px] text-muted-foreground tabular-nums">{stick.sensitivityX.toFixed(2)}</span>
+            <span class="text-xs font-medium">{$t("stick.sensitivityX")}</span>
+            <span class="text-xs text-muted-foreground tabular-nums">{stick.sensitivityX.toFixed(2)}</span>
           </div>
           <Slider type="single" value={stick.sensitivityX} onValueChange={updateSensitivityX} min={0.1} max={3} step={0.05} />
         </div>
         <div class="space-y-1.5">
           <div class="flex items-center justify-between">
-            <span class="text-[11px] font-medium">{$t("stick.sensitivityY")}</span>
-            <span class="text-[11px] text-muted-foreground tabular-nums">{stick.sensitivityY.toFixed(2)}</span>
+            <span class="text-xs font-medium">{$t("stick.sensitivityY")}</span>
+            <span class="text-xs text-muted-foreground tabular-nums">{stick.sensitivityY.toFixed(2)}</span>
           </div>
           <Slider type="single" value={stick.sensitivityY} onValueChange={updateSensitivityY} min={0.1} max={3} step={0.05} />
         </div>

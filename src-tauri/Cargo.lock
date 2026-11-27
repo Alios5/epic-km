@@ -895,7 +895,7 @@ dependencies = [
 
 [[package]]
 name = "epic-mouse"
-version = "0.2.5"
+version = "0.3.0"
 dependencies = [
  "input-engine",
  "serde",
@@ -1752,7 +1752,7 @@ dependencies = [
 
 [[package]]
 name = "input-engine"
-version = "0.2.5"
+version = "0.3.0"
 dependencies = [
  "evdev",
  "libc",

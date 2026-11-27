@@ -32,6 +32,7 @@ export async function loadProfile(name: string): Promise<Profile> {
     rightStickYMode: data.rightStickYMode ?? "analog",
     dsuEnabled: data.dsuEnabled ?? false,
     dsuGravity: data.dsuGravity ?? true,
+    dsuGravityMode: data.dsuGravityMode ?? "static",
     leftStick: normalizeStick(data.leftStick, 0.0),
     rightStick: normalizeStick(data.rightStick, 0.3),
   };

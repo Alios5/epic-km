@@ -2,7 +2,6 @@
   import { onMount, onDestroy } from "svelte";
   import { Button } from "$lib/components/ui/button/index.js";
   import { Input } from "$lib/components/ui/input/index.js";
-  import { Badge } from "$lib/components/ui/badge/index.js";
   import * as Select from "$lib/components/ui/select/index.js";
   import { activeProfileName, profile, hasUnsavedChanges, markDirty, markClean, getDefaultProfile } from "$lib/stores/profile";
   import { listProfiles, loadProfile, deleteProfile } from "$lib/stores/profileStorage";
@@ -18,8 +17,7 @@
   import { listen } from "@tauri-apps/api/event";
   import { confirmDialog, fileDialog } from "$lib/stores/dialogs";
   import { get } from "svelte/store";
-  import { layoutMap, labelForCode } from "$lib/keyLabels";
-  import { t, locale } from "$lib/stores/i18n";
+  import { t } from "$lib/stores/i18n";
 
   interface Props {
     onBack: () => void;
@@ -29,7 +27,6 @@
   let { onBack, onSave }: Props = $props();
 
   let profileName = $state($activeProfileName);
-  let assigningKey = $state(false);
   let savedProfiles = $state<string[]>([]);
   let unlistenFn: (() => void) | null = null;
   let showDeleteDialog = $state(false);
@@ -170,29 +167,9 @@
     }
   }
 
-  function startAssignKey() {
-    // Suspend the global hotkey while assigning: pressing the current toggle
-    // key must not toggle capture in the middle of the assignment.
-    invoke("suspend_hotkey").catch(() => {});
-    assigningKey = true;
-  }
-
   function handleKeydown(e: KeyboardEvent) {
     if (showDeleteDialog && e.code === "Escape" && deleteStatus !== "deleting") {
       showDeleteDialog = false;
-      return;
-    }
-    if (assigningKey) {
-      e.preventDefault();
-      e.stopPropagation();
-      assigningKey = false;
-      if (e.code !== "Escape") {
-        profile.update((p) => ({ ...p, captureToggleKey: e.code }));
-        markDirty();
-      }
-      // Push the profile to the engine so the hotkey is re-registered
-      // immediately — with the new key, or the old one if cancelled (Escape).
-      invoke("reload_profile", { profile: get(profile) }).catch(() => {});
       return;
     }
     // Capture mode toggle is handled globally by the Rust backend via RegisterHotKey
@@ -201,7 +178,7 @@
 
 <svelte:window onkeydown={handleKeydown} />
 
-<header class="flex items-center gap-3 px-4 py-2.5 border-b border-border/15 bg-card shadow-sm">
+<header class="flex items-center gap-3 px-4 py-2.5 border-b border-border/40 bg-card/75 backdrop-blur-md shadow-sm">
   <Button variant="ghost" size="sm" onclick={onBack}>
     <ArrowLeftIcon class="size-4" />
   </Button>
@@ -210,34 +187,22 @@
 
   <!-- Left: capture status + hotkey config -->
   <div class="flex items-center gap-2">
-    {#if $captureModeActive}
-      <Badge variant="destructive" class="h-8 gap-1.5">
-        <span class="relative flex size-1.5">
-          <span class="absolute inline-flex h-full w-full animate-ping rounded-full bg-destructive opacity-75"></span>
-          <span class="relative inline-flex size-1.5 rounded-full bg-destructive"></span>
-        </span>
-        {$t("capture.active")}
-      </Badge>
-    {:else}
-      <Badge variant="secondary" class="h-8">{$t("capture.inactive")}</Badge>
-    {/if}
-
-    <span class="text-xs text-muted-foreground">{$t("topbar.key")}</span>
-
-    {#if assigningKey}
-      <div class="rounded-md border border-ring bg-muted px-2 py-1 text-center text-xs animate-pulse whitespace-nowrap">
-        {$t("topbar.pressKey")}
-      </div>
-    {:else}
-      <button
-        onclick={startAssignKey}
-        class="rounded-md px-2 py-1 text-xs font-mono transition-colors hover:bg-accent border border-border whitespace-nowrap
-        {$profile.captureToggleKey ? 'text-foreground' : 'text-muted-foreground'}"
-        title={$t("topbar.toggleKeyTitle")}
-      >
-        {labelForCode($profile.captureToggleKey, $layoutMap, $locale)}
-      </button>
-    {/if}
+    <button
+      onclick={() => invoke("toggle_capture").catch(() => {})}
+      class="inline-flex h-8 items-center gap-2 rounded-full border px-3 text-xs font-medium transition-colors
+      {$captureModeActive
+        ? 'border-brand/50 bg-primary/15 text-brand'
+        : 'border-border bg-background/40 text-muted-foreground hover:text-foreground'}"
+      title={$t("tray.toggle")}
+    >
+      <span class="relative flex size-2">
+        {#if $captureModeActive}
+          <span class="absolute inline-flex h-full w-full animate-ping rounded-full bg-brand opacity-75"></span>
+        {/if}
+        <span class="relative inline-flex size-2 rounded-full {$captureModeActive ? 'bg-brand' : 'bg-muted-foreground/60'}"></span>
+      </span>
+      {$captureModeActive ? $t("capture.active") : $t("capture.inactive")}
+    </button>
   </div>
 
   <div class="h-5 w-px bg-border/25"></div>

@@ -48,7 +48,7 @@
   }
 </script>
 
-<div class="flex flex-col h-full bg-background text-foreground overflow-hidden">
+<div class="flex flex-col h-full text-foreground overflow-hidden">
   <TopBar onBack={onBack} onSave={handleSave} />
 
   <div class="flex flex-1 min-h-0 overflow-hidden gap-2.5 p-2.5">

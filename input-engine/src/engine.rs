@@ -354,7 +354,7 @@ fn emission_thread(state: Arc<EngineState>) {
                     // first report when capture mode is re-activated.
                     raw.mouse_dx = 0;
                     raw.mouse_dy = 0;
-                    GamepadState::default()
+                    GamepadState::idle(&raw)
                 }
             };
             // Mirror the mapped state for the DSU motion server (UDP path).
@@ -481,7 +481,7 @@ fn emission_thread(state: Arc<EngineState>) {
                 } else {
                     raw.mouse_dx = 0;
                     raw.mouse_dy = 0;
-                    GamepadState::default()
+                    GamepadState::idle(&raw)
                 }
             };
             *state.gamepad.lock() = gamepad_state;

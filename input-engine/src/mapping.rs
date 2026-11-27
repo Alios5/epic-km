@@ -37,6 +37,25 @@ pub struct GamepadState {
     /// Ignored by the Xbox 360 target, which has no motion channels.
     pub gyro_pitch: i16, // report gyro_x
     pub gyro_yaw: i16,   // report gyro_y
+    /// Total rotation (degrees) emitted on each gyro axis since the engine
+    /// started. Monotonic accumulator, never reset: the DSU server derives
+    /// its per-packet rate from the difference between two samples, so the
+    /// angle the emulator integrates matches the mouse travel exactly, even
+    /// though DSU packets and mapping ticks don't run in lockstep.
+    pub gyro_pitch_deg: f64,
+    pub gyro_yaw_deg: f64,
+}
+
+impl GamepadState {
+    /// Fully neutral report (capture mode off) that still carries the
+    /// rotation accumulators, so DSU deltas don't jump when capture toggles.
+    pub fn idle(input: &RawInputState) -> Self {
+        Self {
+            gyro_pitch_deg: input.gyro_pitch_deg,
+            gyro_yaw_deg: input.gyro_yaw_deg,
+            ..Self::default()
+        }
+    }
 }
 
 /// Raw input state from the capture thread.
@@ -60,6 +79,9 @@ pub struct RawInputState {
     pub smooth_gyro_pitch: f64,
     /// Accumulated pitch for soft-limit + auto-recentering (anti-flip)
     pub pitch_accum: f64,
+    /// Total emitted gyro rotation in degrees (see `GamepadState::gyro_*_deg`).
+    pub gyro_pitch_deg: f64,
+    pub gyro_yaw_deg: f64,
     /// Timestamp of the previous `map_input` call, used to measure the
     /// real elapsed time between ticks (see `MIN_DT`/`MAX_DT`).
     pub last_tick: Option<std::time::Instant>,
@@ -80,11 +102,6 @@ const GYRO_DEG_PER_PX: f64 = 0.05;
 /// defaults every reader falls back to (Linux hid-playstation:
 /// DS4_GYRO_RES_PER_DEG_S; SDL: gyro_numerator/denominator = 1/16).
 const DS4_GYRO_LSB_PER_DPS: f64 = 16.0;
-
-/// Mouse deadzone in raw pixels: micro-movements below this are ignored to
-/// eliminate sensor noise that would otherwise produce a constant non-zero
-/// gyro rate → drift. Mirrors pad-motion's approach.
-const GYRO_MOUSE_DEADZONE: f64 = 2.0;
 
 /// Soft limit on accumulated pitch (same arbitrary units as gyro_pitch).
 /// Prevents the "flip" when the emulator's integrated tilt passes ~90°.
@@ -191,10 +208,10 @@ fn process_axis_gyro(
     invert: bool,
     dt: f64,
 ) -> f64 {
-    // Deadzone: ignore micro-movements (sensor noise / sub-pixel jitter)
-    if raw_pixels.abs() < GYRO_MOUSE_DEADZONE {
-        return 0.0;
-    }
+    // No pixel deadzone: a still mouse sends no deltas at all, so there's
+    // no noise to filter — and a per-tick deadzone swallowed every slow
+    // movement (1 px per tick at 240 Hz), which made low-smoothing aim
+    // stutter and lag behind the mouse.
     let mut degrees = raw_pixels * GYRO_DEG_PER_PX * sensitivity * axis_sensitivity;
     if invert { degrees = -degrees; }
     // Divide by the real elapsed time (mirrors pad-motion's
@@ -345,6 +362,7 @@ pub fn map_input(
             // the final wire assignment.
             state.gyro_yaw = (input.smooth_gyro_yaw * DS4_GYRO_LSB_PER_DPS)
                 .clamp(i16::MIN as f64, i16::MAX as f64) as i16;
+            input.gyro_yaw_deg += input.smooth_gyro_yaw * dt;
             0.0
         }
     };
@@ -396,10 +414,13 @@ pub fn map_input(
             // the final wire assignment.
             state.gyro_pitch = (input.smooth_gyro_pitch * DS4_GYRO_LSB_PER_DPS)
                 .clamp(i16::MIN as f64, i16::MAX as f64) as i16;
+            input.gyro_pitch_deg += input.smooth_gyro_pitch * dt;
             0.0
         }
     };
 
+    state.gyro_pitch_deg = input.gyro_pitch_deg;
+    state.gyro_yaw_deg = input.gyro_yaw_deg;
     state.right_stick_x = (rx * 32767.0) as i16;
     state.right_stick_y = (ry * 32767.0) as i16;
 

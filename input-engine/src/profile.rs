@@ -79,6 +79,17 @@ fn default_dsu_gravity() -> bool {
     true
 }
 
+#[derive(Debug, Clone, Copy, Serialize, Deserialize, PartialEq)]
+#[serde(rename_all = "lowercase")]
+pub enum DsuGravityMode {
+    Static,
+    Dynamic,
+}
+
+fn default_dsu_gravity_mode() -> DsuGravityMode {
+    DsuGravityMode::Static
+}
+
 /// Anti-recalibration gravity offset during active play (prevents the
 /// emulator from snapping the current orientation as its new zero).
 fn default_gyro_ay_lock() -> f64 {
@@ -158,6 +169,8 @@ pub struct Profile {
     /// fuse against.
     #[serde(default = "default_dsu_gravity")]
     pub dsu_gravity: bool,
+    #[serde(default = "default_dsu_gravity_mode")]
+    pub dsu_gravity_mode: DsuGravityMode,
 }
 
 impl Default for Profile {
@@ -195,8 +208,31 @@ impl Default for Profile {
             controller_type: ControllerType::Xbox360,
             dsu_enabled: false,
             dsu_gravity: true,
+            dsu_gravity_mode: DsuGravityMode::Static,
             gyro_ay_lock: -1.27,
             gyro_recalib_delay: 3.0,
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn old_profiles_keep_static_gravity() {
+        let mut data = serde_json::to_value(Profile::default()).unwrap();
+        data.as_object_mut().unwrap().remove("dsuGravityMode");
+        let profile: Profile = serde_json::from_value(data).unwrap();
+        assert_eq!(profile.dsu_gravity_mode, DsuGravityMode::Static);
+    }
+
+    #[test]
+    fn dynamic_gravity_mode_round_trips() {
+        let profile = Profile { dsu_gravity_mode: DsuGravityMode::Dynamic, ..Profile::default() };
+        let data = serde_json::to_value(&profile).unwrap();
+        assert_eq!(data["dsuGravityMode"], "dynamic");
+        let loaded: Profile = serde_json::from_value(data).unwrap();
+        assert_eq!(loaded.dsu_gravity_mode, DsuGravityMode::Dynamic);
     }
 }

@@ -11,10 +11,10 @@
 
 <aside class="flex flex-col h-full overflow-y-auto">
   <!-- Section: Left bumpers/triggers + Back -->
-  <div class="px-3 py-3 border-b border-border/15">
+  <div class="px-3 py-3 border-b border-border/30">
     <div class="flex items-center gap-2 mb-2.5">
-      <div class="flex items-center justify-center size-5 rounded-md bg-accent">
-        <LeftTriggerIcon class="size-3 text-accent-foreground" />
+      <div class="flex items-center justify-center size-5 rounded-md bg-primary/12 ring-1 ring-primary/20">
+        <LeftTriggerIcon class="size-3 text-brand" />
       </div>
       <h2 class="text-xs font-semibold text-muted-foreground uppercase tracking-wide">{$t("panel.leftTriggers")}</h2>
     </div>
@@ -26,10 +26,10 @@
   </div>
 
   <!-- Section: Left stick -->
-  <div class="px-3 py-3 border-b border-border/15">
+  <div class="px-3 py-3 border-b border-border/30">
     <div class="flex items-center gap-2 mb-2.5">
-      <div class="flex items-center justify-center size-5 rounded-md bg-accent">
-        <GamepadIcon class="size-3 text-accent-foreground" />
+      <div class="flex items-center justify-center size-5 rounded-md bg-primary/12 ring-1 ring-primary/20">
+        <GamepadIcon class="size-3 text-brand" />
       </div>
       <h2 class="text-xs font-semibold text-muted-foreground uppercase tracking-wide">{$t("panel.leftStick")}</h2>
     </div>
@@ -43,8 +43,8 @@
   <!-- Section: D-Pad -->
   <div class="px-3 py-3">
     <div class="flex items-center gap-2 mb-2.5">
-      <div class="flex items-center justify-center size-5 rounded-md bg-accent">
-        <CompassIcon class="size-3 text-accent-foreground" />
+      <div class="flex items-center justify-center size-5 rounded-md bg-primary/12 ring-1 ring-primary/20">
+        <CompassIcon class="size-3 text-brand" />
       </div>
       <h2 class="text-xs font-semibold text-muted-foreground uppercase tracking-wide">{$t("panel.dpad")}</h2>
     </div>

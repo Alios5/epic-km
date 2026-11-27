@@ -28,6 +28,7 @@
 
 use crate::engine::{elog, EngineState};
 use crate::mapping::GamepadState;
+use crate::profile::DsuGravityMode;
 use std::collections::HashMap;
 use std::net::{SocketAddr, UdpSocket};
 use std::sync::atomic::Ordering;
@@ -52,21 +53,84 @@ const SEND_INTERVAL: Duration = Duration::from_millis(4); // 250 Hz
 /// A client that stops re-requesting data for this long is dropped.
 const CLIENT_TIMEOUT: Duration = Duration::from_secs(5);
 
-/// DS4 gyro raw unit (what `GamepadState` carries): 16 LSB per °/s.
-const DS4_GYRO_LSB_PER_DPS: f32 = 16.0;
-
 /// Small noise amplitude added to all accelerometer axes (mimics real sensor
 /// jitter, prevents the emulator from treating perfectly static values as a
 /// calibration anchor).
 const ACCEL_NOISE: f32 = 0.02;
-/// Gyro values above this threshold (in DS4 raw LSB) count as "mouse active".
-const GYRO_ACTIVE_THRESHOLD: i16 = 8;
+/// Gyro rates above this threshold (°/s) count as "mouse active".
+const GYRO_ACTIVE_THRESHOLD_DPS: f32 = 0.5;
 /// True flat gravity (1 g on Y, negative = DS4 playing position).
 const AY_FLAT: f32 = -1.0;
+const DYNAMIC_GRAVITY_MAGNITUDE: f32 = 0.75;
+/// Dynamic mode auto-recenter speed once the mouse has been idle for
+/// `gyro_recalib_delay` (1/s, exponential: ~95 % of the way back in 1.5 s).
+const RECENTER_RATE: f32 = 2.0;
 
 struct Subscriber {
     last_seen: Instant,
     packet_number: u32,
+}
+
+struct MotionGravity {
+    vector: [f32; 3],
+}
+
+impl Default for MotionGravity {
+    fn default() -> Self {
+        Self { vector: [0.0, 0.0, 1.0] }
+    }
+}
+
+impl MotionGravity {
+    /// `gyro` = [pitch, yaw] in °/s, exactly what the packet carries.
+    fn update(&mut self, gyro: [f32; 2], dt: f32) {
+        let omega = [gyro[0].to_radians(), 0.0, -gyro[1].to_radians()];
+        let speed = (omega[0] * omega[0] + omega[2] * omega[2]).sqrt();
+        let angle = speed * dt.clamp(0.0, 0.05);
+        if angle < f32::EPSILON {
+            return;
+        }
+        let axis = [omega[0] / speed, 0.0, omega[2] / speed];
+        let [x, y, z] = self.vector;
+        let (sin, cos) = angle.sin_cos();
+        let dot = x * axis[0] + z * axis[2];
+        self.vector = [
+            x * cos + y * axis[2] * sin + axis[0] * dot * (1.0 - cos),
+            y * cos + (z * axis[0] - x * axis[2]) * sin,
+            z * cos - y * axis[0] * sin + axis[2] * dot * (1.0 - cos),
+        ];
+        let length = self.vector.iter().map(|v| v * v).sum::<f32>().sqrt();
+        for component in &mut self.vector {
+            *component /= length;
+        }
+    }
+
+    /// Eases the gravity vector back toward flat (exponential approach at
+    /// `RECENTER_RATE` per second), keeping it normalized.
+    fn recenter(&mut self, dt: f32) {
+        let t = 1.0 - (-RECENTER_RATE * dt.clamp(0.0, 0.05)).exp();
+        let flat = MotionGravity::default().vector;
+        let mut v = [0.0f32; 3];
+        for i in 0..3 {
+            v[i] = self.vector[i] + (flat[i] - self.vector[i]) * t;
+        }
+        let length = v.iter().map(|c| c * c).sum::<f32>().sqrt();
+        // Exactly opposite to flat (upside down): lerp passes through 0.
+        if length < 1e-4 {
+            self.vector = flat;
+            return;
+        }
+        self.vector = v.map(|c| c / length);
+    }
+
+    fn accel(&self) -> [f32; 3] {
+        let [x, y, z] = self.vector;
+        [
+            -x * DYNAMIC_GRAVITY_MAGNITUDE,
+            -z * DYNAMIC_GRAVITY_MAGNITUDE,
+            y * DYNAMIC_GRAVITY_MAGNITUDE,
+        ]
+    }
 }
 
 /// DSU server thread entry point. Runs for the whole engine lifetime but
@@ -119,6 +183,13 @@ fn serve(state: &Arc<EngineState>, socket: &UdpSocket) {
     // used by the anti-recalibration lock to decide whether to send the
     // offset gravity (active) or the true flat gravity (idle → recalib).
     let mut last_mouse_active = Instant::now();
+    let mut motion_gravity = MotionGravity::default();
+    let mut last_timestamp_us = 0;
+    let mut was_dynamic = false;
+    let mut was_capturing = false;
+    // Previous rotation accumulator sample [pitch, yaw] in degrees; None =
+    // no baseline yet (first packet, or clients just came back).
+    let mut last_rotation: Option<[f64; 2]> = None;
 
     while state.running.load(Ordering::SeqCst) && state.profile.lock().dsu_enabled {
         // Drain every pending request.
@@ -141,31 +212,72 @@ fn serve(state: &Arc<EngineState>, socket: &UdpSocket) {
                 let gamepad = *state.gamepad.lock();
                 let profile = state.profile.lock();
                 let gravity = profile.dsu_gravity;
+                let dynamic = profile.dsu_gravity_mode == DsuGravityMode::Dynamic;
                 let ay_lock = profile.gyro_ay_lock as f32;
                 let recalib_delay = Duration::from_secs_f64(profile.gyro_recalib_delay);
                 drop(profile);
                 let timestamp = motion_clock.elapsed().as_micros() as u64;
+                let capturing = state.capture_mode_active.load(Ordering::SeqCst);
+                let dt = timestamp.saturating_sub(last_timestamp_us) as f32 / 1_000_000.0;
+                // Gyro rate for this packet = rotation emitted since the
+                // previous packet / time between their timestamps. Sampling
+                // the instantaneous mapping rate instead duplicated or
+                // skipped mapping ticks (240 Hz vs 250 Hz), so the angle the
+                // emulator integrated didn't match the mouse → stutter.
+                let rotation = [gamepad.gyro_pitch_deg, gamepad.gyro_yaw_deg];
+                let gyro = gyro_rate(last_rotation, rotation, dt);
+                last_rotation = Some(rotation);
                 // Update mouse activity tracker: if gyro values are above
                 // the noise threshold, the mouse is actively moving.
-                if gamepad.gyro_pitch.abs() > GYRO_ACTIVE_THRESHOLD
-                    || gamepad.gyro_yaw.abs() > GYRO_ACTIVE_THRESHOLD
-                {
+                if gyro[0].abs() > GYRO_ACTIVE_THRESHOLD_DPS || gyro[1].abs() > GYRO_ACTIVE_THRESHOLD_DPS {
                     last_mouse_active = now;
                 }
                 let idle = now.duration_since(last_mouse_active);
+                if dynamic {
+                    // Only reset to flat when (re)entering dynamic mode or a
+                    // new client subscribes. Toggling capture mode must NOT
+                    // reset it: the emulator keeps its integrated orientation,
+                    // so snapping gravity back to flat would make its fusion
+                    // drag the aim back to the horizon. While capture is off
+                    // the gravity is simply frozen where the aim was left.
+                    if !was_dynamic {
+                        motion_gravity = MotionGravity::default();
+                    } else {
+                        if capturing && was_capturing {
+                            motion_gravity.update(gyro, dt);
+                        }
+                        // Auto-recenter: after `recalib_delay` of mouse rest,
+                        // ease gravity back to flat. The emulator's fusion
+                        // then re-levels its orientation on its own, like a
+                        // real pad set down — this recovers from violent
+                        // movements that left the aim tilted or bugged.
+                        if recalib_delay > Duration::ZERO && idle >= recalib_delay {
+                            motion_gravity.recenter(dt);
+                        }
+                    }
+                }
+                last_timestamp_us = timestamp;
+                was_dynamic = dynamic;
+                was_capturing = capturing;
                 for (addr, sub) in subscribers.iter_mut() {
                     sub.packet_number = sub.packet_number.wrapping_add(1);
                     let packet = build_data_packet(
                         &gamepad,
+                        gyro,
                         sub.packet_number,
                         timestamp,
                         gravity,
                         idle,
                         ay_lock,
                         recalib_delay,
+                        if dynamic { Some(motion_gravity.accel()) } else { None },
                     );
                     let _ = socket.send_to(&packet, addr);
                 }
+            } else {
+                was_dynamic = false;
+                was_capturing = false;
+                last_rotation = None;
             }
         }
     }
@@ -254,12 +366,14 @@ fn handle_packet(
 /// play) and the true flat gravity (`AY_FLAT`, after `recalib_delay` of rest).
 fn build_data_packet(
     gamepad: &GamepadState,
+    gyro: [f32; 2],
     packet_number: u32,
     timestamp_us: u64,
     gravity: bool,
     idle: Duration,
     ay_lock: f32,
     recalib_delay: Duration,
+    dynamic_accel: Option<[f32; 3]>,
 ) -> Vec<u8> {
     let b = &gamepad.buttons;
     let buttons_1 = (b.dpad_left as u8) << 7
@@ -327,7 +441,9 @@ fn build_data_packet(
     // the mouse stops. After `recalib_delay` seconds of mouse idleness, we
     // send the true flat gravity (ay = -1.0) so the emulator can naturally
     // recenter. Small noise is added to all axes to mimic real sensor jitter.
-    let accel: [f32; 3] = if gravity {
+    let accel: [f32; 3] = if let Some(accel) = dynamic_accel {
+        accel
+    } else if gravity {
         let ay = if recalib_delay > Duration::ZERO && idle >= recalib_delay {
             AY_FLAT
         } else {
@@ -350,12 +466,24 @@ fn build_data_packet(
     for v in accel {
         payload.extend_from_slice(&v.to_le_bytes());
     }
-    let gyro_pitch = gamepad.gyro_pitch as f32 / DS4_GYRO_LSB_PER_DPS;
-    let gyro_yaw = gamepad.gyro_yaw as f32 / DS4_GYRO_LSB_PER_DPS;
-    for v in [gyro_pitch, gyro_yaw, 0.0] {
+    for v in [gyro[0], gyro[1], 0.0] {
         payload.extend_from_slice(&v.to_le_bytes());
     }
     wrap_message(MSG_DATA, &payload)
+}
+
+/// Per-packet gyro rate [pitch, yaw] in °/s from two samples of the
+/// rotation accumulators taken `dt` seconds apart.
+fn gyro_rate(previous: Option<[f64; 2]>, current: [f64; 2], dt: f32) -> [f32; 2] {
+    let Some(previous) = previous else { return [0.0; 2] };
+    // Guard against a zero/garbage interval (first packet after a stall).
+    if !(0.0005..=0.25).contains(&dt) {
+        return [0.0; 2];
+    }
+    [
+        ((current[0] - previous[0]) / dt as f64) as f32,
+        ((current[1] - previous[1]) / dt as f64) as f32,
+    ]
 }
 
 /// Builds a full DSUS packet: 16-byte header, message type, payload.
@@ -384,4 +512,108 @@ fn crc32(data: &[u8]) -> u32 {
         }
     }
     !crc
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn accel(packet: &[u8]) -> [f32; 3] {
+        std::array::from_fn(|i| f32::from_le_bytes(packet[76 + i * 4..80 + i * 4].try_into().unwrap()))
+    }
+
+    #[test]
+    fn gyro_rate_integrates_to_exact_rotation() {
+        // 240 Hz mapping ticks sampled by 250 Hz packets: the sum of
+        // rate * dt over the packets must equal the total mouse rotation.
+        let mut rotation = 0.0f64;
+        let mut next_tick = 0.0f64;
+        let mut previous = None;
+        let mut integrated = 0.0f64;
+        for packet in 0..250 {
+            let t = packet as f64 * 0.004;
+            while next_tick <= t {
+                rotation += 0.3; // degrees per mapping tick
+                next_tick += 1.0 / 240.0;
+            }
+            let rate = gyro_rate(previous, [0.0, rotation], 0.004);
+            if previous.is_some() {
+                integrated += rate[1] as f64 * 0.004;
+            } else {
+                integrated = rotation; // baseline
+            }
+            previous = Some([0.0, rotation]);
+        }
+        assert!((integrated - rotation).abs() < 0.01, "{integrated} vs {rotation}");
+    }
+
+    #[test]
+    fn dynamic_gravity_follows_pitch_and_holds_when_mouse_stops() {
+        let mut gravity = MotionGravity::default();
+        for _ in 0..20 {
+            gravity.update([90.0, 0.0], 0.05);
+        }
+        gravity.update([0.0; 2], 2.0);
+        let [x, y, z] = gravity.accel();
+        assert!(x.abs() < 0.001);
+        assert!(y.abs() < 0.001);
+        assert!((z - DYNAMIC_GRAVITY_MAGNITUDE).abs() < 0.001);
+    }
+
+    #[test]
+    fn dynamic_gravity_recenters_to_flat() {
+        let mut gravity = MotionGravity::default();
+
+        for _ in 0..20 {
+            gravity.update([60.0, 40.0], 0.05);
+        }
+        assert!(gravity.vector[2] < 0.9);
+        for _ in 0..1000 {
+            gravity.recenter(0.004);
+        }
+        let flat = MotionGravity::default().vector;
+        for i in 0..3 {
+            assert!((gravity.vector[i] - flat[i]).abs() < 0.01);
+        }
+    }
+
+    #[test]
+    fn dynamic_gravity_tracks_combined_pitch_and_yaw_without_losing_magnitude() {
+        let mut gravity = MotionGravity::default();
+
+        for _ in 0..1000 {
+            gravity.update([45.0, 45.0], 0.004);
+        }
+        let [x, y, z] = gravity.accel();
+        assert!(x.abs() > 0.1 && z.abs() > 0.1);
+        assert!((x * x + y * y + z * z - DYNAMIC_GRAVITY_MAGNITUDE.powi(2)).abs() < 0.0001);
+    }
+
+    #[test]
+    fn dynamic_packet_has_nonzero_gravity_even_if_legacy_toggle_is_off() {
+        let gravity = MotionGravity::default();
+        let packet = build_data_packet(
+            &GamepadState::default(), [0.0; 2], 1, 1000, false, Duration::ZERO, -1.27,
+            Duration::from_secs(3), Some(gravity.accel()),
+        );
+        let [x, y, z] = accel(&packet);
+        assert_eq!([x, y, z], [0.0, -DYNAMIC_GRAVITY_MAGNITUDE, 0.0]);
+        assert!((x * x + y * y + z * z).sqrt() < 0.8);
+        assert_eq!(packet.len(), 100);
+    }
+
+    #[test]
+    fn static_packet_keeps_legacy_gravity_behavior() {
+        let gamepad = GamepadState::default();
+        let packet = build_data_packet(
+            &gamepad, [0.0; 2], 1, 1000, true, Duration::ZERO, -1.27,
+            Duration::from_secs(3), None,
+        );
+        assert!(accel(&packet)[1] < -1.0);
+        let packet = build_data_packet(
+            &gamepad, [0.0; 2], 1, 1000, false, Duration::ZERO, -1.27,
+            Duration::from_secs(3), None,
+        );
+        assert_eq!(accel(&packet), [0.0; 3]);
+    }
 }

@@ -21,6 +21,7 @@ export interface KeyboardMapping {
 export type StickDirection = "up" | "down" | "left" | "right";
 
 export type AxisInputMode = "analog" | "gyroscope";
+export type DsuGravityMode = "static" | "dynamic";
 
 export type ControllerType = "xbox360";
 
@@ -67,6 +68,7 @@ export interface Profile {
    * when the game's horizon fusion fights the mouse (aim climbs at rest,
    * resists when aiming down). */
   dsuGravity: boolean;
+  dsuGravityMode: DsuGravityMode;
   /** Anti-recalibration gravity offset sent during active play. */
   gyroAyLock: number;
   /** Seconds of mouse inactivity before the true flat gravity is sent;
@@ -163,6 +165,7 @@ function defaultProfile(): Profile {
     controllerType: "xbox360",
     dsuEnabled: false,
     dsuGravity: true,
+    dsuGravityMode: "static",
   };
 }
 

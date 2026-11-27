@@ -101,14 +101,14 @@
           <Select.Item value="gyroscope" label={$t("rsm.gyroscope")} />
         </Select.Content>
       </Select.Root>
-      <p class="text-[11px] text-muted-foreground">
+      <p class="text-xs text-muted-foreground">
         {$profile.rightStickXMode === "analog" ? $t("rsm.analogHint") : $t("rsm.gyroHint")}
       </p>
       {#if $profile.rightStickXMode === "gyroscope"}
         <div class="space-y-1">
           <div class="flex items-center justify-between">
-            <span class="text-[11px] font-medium">{$t("rsm.gyroSensX")}</span>
-            <span class="text-[11px] text-muted-foreground tabular-nums">{$profile.rightStick.sensitivityX.toFixed(2)}</span>
+            <span class="text-xs font-medium">{$t("rsm.gyroSensX")}</span>
+            <span class="text-xs text-muted-foreground tabular-nums">{$profile.rightStick.sensitivityX.toFixed(2)}</span>
           </div>
           <Slider type="single" value={$profile.rightStick.sensitivityX} onValueChange={updateSensX} min={0.1} max={10} step={0.1} />
         </div>
@@ -131,14 +131,14 @@
           <Select.Item value="gyroscope" label={$t("rsm.gyroscope")} />
         </Select.Content>
       </Select.Root>
-      <p class="text-[11px] text-muted-foreground">
+      <p class="text-xs text-muted-foreground">
         {$profile.rightStickYMode === "analog" ? $t("rsm.analogHint") : $t("rsm.gyroHint")}
       </p>
       {#if $profile.rightStickYMode === "gyroscope"}
         <div class="space-y-1">
           <div class="flex items-center justify-between">
-            <span class="text-[11px] font-medium">{$t("rsm.gyroSensY")}</span>
-            <span class="text-[11px] text-muted-foreground tabular-nums">{$profile.rightStick.sensitivityY.toFixed(2)}</span>
+            <span class="text-xs font-medium">{$t("rsm.gyroSensY")}</span>
+            <span class="text-xs text-muted-foreground tabular-nums">{$profile.rightStick.sensitivityY.toFixed(2)}</span>
           </div>
           <Slider type="single" value={$profile.rightStick.sensitivityY} onValueChange={updateSensY} min={0.1} max={10} step={0.1} />
         </div>
@@ -161,15 +161,15 @@
       <div class="space-y-2 border-t border-border/15 pt-2">
         <div class="space-y-1">
           <div class="flex items-center justify-between">
-            <span class="text-[11px] font-medium">{$t("rsm.ayLock")}</span>
-            <span class="text-[11px] text-muted-foreground tabular-nums">{$profile.gyroAyLock.toFixed(2)}</span>
+            <span class="text-xs font-medium">{$t("rsm.ayLock")}</span>
+            <span class="text-xs text-muted-foreground tabular-nums">{$profile.gyroAyLock.toFixed(2)}</span>
           </div>
           <Slider type="single" value={$profile.gyroAyLock} onValueChange={updateAyLock} min={-2.0} max={-1.0} step={0.01} />
         </div>
         <div class="space-y-1">
           <div class="flex items-center justify-between">
-            <span class="text-[11px] font-medium">{$t("rsm.recalibDelay")}</span>
-            <span class="text-[11px] text-muted-foreground tabular-nums">{$profile.gyroRecalibDelay.toFixed(1)}s</span>
+            <span class="text-xs font-medium">{$t("rsm.recalibDelay")}</span>
+            <span class="text-xs text-muted-foreground tabular-nums">{$profile.gyroRecalibDelay.toFixed(1)}s</span>
           </div>
           <Slider type="single" value={$profile.gyroRecalibDelay} onValueChange={updateRecalibDelay} min={0} max={10} step={0.5} />
         </div>
@@ -186,7 +186,7 @@
         <label for="dsu-gravity" class="text-xs font-medium cursor-pointer select-none">{$t("rsm.dsuGravity")}</label>
         <Checkbox id="dsu-gravity" checked={$profile.dsuGravity} onCheckedChange={updateDsuGravity} />
       </div>
-      <p class="text-[11px] text-muted-foreground">{$t("rsm.dsuHint")}</p>
-      <p class="text-[11px] text-muted-foreground">{$t("rsm.dsuGravityHint")}</p>
+      <p class="text-xs text-muted-foreground">{$t("rsm.dsuHint")}</p>
+      <p class="text-xs text-muted-foreground">{$t("rsm.dsuGravityHint")}</p>
     </div>
 </section>
